@@ -71,6 +71,9 @@ class AgentCore:
                 for tc in response.tool_calls:
                     tool_fn = TOOL_MAP.get(tc.name)
                     if tool_fn:
+                        # finish() stops the agent
+                        if tc.name == "finish":
+                            self._running = False
                         await self.bus.emit(ToolCallEvent(
                             call_id=tc.id,
                             name=tc.name,

@@ -1,6 +1,8 @@
 import asyncio
+import logging
 from typing import Callable, Awaitable
 
+logger = logging.getLogger(__name__)
 Callback = Callable[..., Awaitable[None]]
 
 
@@ -22,4 +24,16 @@ class AgentBus:
     async def emit(self, event):
         event_type = type(event)
         for cb in self._subscribers.get(event_type, []):
-            asyncio.create_task(cb(event))
+            task = asyncio.create_task(cb(event))
+            task.add_done_callback(
+                lambda t, cb=cb, et=event_type: _log_task_exception(t, cb, et)
+            )
+
+
+def _log_task_exception(task: asyncio.Task, callback: Callback, event_type: type):
+    try:
+        task.result()
+    except Exception:
+        logger.exception(
+            "Subscriber %s failed handling event %s", callback.__name__, event_type.__name__
+        )

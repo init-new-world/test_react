@@ -65,5 +65,5 @@ class Scheduler:
                 error=str(e),
             ))
 
-    def shutdown(self):
-        self._executor.shutdown(wait=False)
+    def shutdown(self, wait: bool = True, cancel_futures: bool = False):
+        self._executor.shutdown(wait=wait, cancel_futures=cancel_futures)

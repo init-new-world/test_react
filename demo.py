@@ -27,9 +27,15 @@ Be proactive - start slow tasks early so they can run while you do other work.""
 
 
 def _get_config():
+    api_key = os.environ.get("DEEPSEEK_API_KEY")
+    if not api_key:
+        print("Error: DEEPSEEK_API_KEY environment variable not set.")
+        print("Export it from your shell or set it inline:")
+        print("  DEEPSEEK_API_KEY=sk-... python3 demo.py")
+        sys.exit(1)
     return {
         "base_url": os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/anthropic"),
-        "api_key": os.environ.get("DEEPSEEK_API_KEY", "REDACTED"),
+        "api_key": api_key,
         "model": os.environ.get("DEEPSEEK_MODEL", "deepseek-v4-pro[1m]"),
     }
 
@@ -48,6 +54,13 @@ async def main():
     ctx = ContextMgr(system_prompt=SYSTEM_PROMPT)
     scheduler = Scheduler(bus)
     agent = AgentCore(bus, llm, ctx)
+
+    # Collect agent responses as they arrive
+    response_queue: asyncio.Queue = asyncio.Queue()
+
+    @bus.on(AgentMessageEvent)
+    async def on_agent_message(event):
+        await response_queue.put(event)
 
     print("=" * 60)
     print("Async ReAct Agent - Demo")
@@ -77,11 +90,18 @@ async def main():
             print("Example: 'Analyze market trends and calculate ROI for 3 scenarios'")
             continue
 
-        print()  # spacing
+        print()
         await bus.emit(UserMessageEvent(content=line))
 
-        # Give the agent time to respond
-        await asyncio.sleep(0.5)
+        # Wait for agent responses, printing them as they arrive.
+        # Stop when no response arrives within 2 seconds of the last one.
+        while True:
+            try:
+                event = await asyncio.wait_for(response_queue.get(), timeout=2.0)
+                print(event.content)
+                print()
+            except asyncio.TimeoutError:
+                break
 
     await agent.shutdown()
     scheduler.shutdown()
