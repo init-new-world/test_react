@@ -4,14 +4,14 @@ An event-driven Python agent that thinks and acts like a smart assistant, with a
 
 ## What Problem Does This Solve?
 
-Imagine you ask an AI assistant: "Search the web for market data, calculate our ROI, and write a summary report."
+Imagine you ask an AI assistant: "Search the web for Python best practices, calculate 150 × 0.35, and generate a report on async architecture. Then summarize everything."
 
 A traditional agent would do this:
 
 ```
 Search the web......... (30 seconds of silence)
 Got search results!
-Now calculate ROI...... (5 seconds)
+Now calculating......... (5 seconds)
 Done! Writing report... (25 seconds)
 Here's your summary!
 ```
@@ -21,7 +21,7 @@ Our agent does this:
 ```
 Search the web......... ─┐ (30s, running in background)
 While that runs:         │
-  Calculate ROI......... ─┤ (5s, done!)
+  Calculate 150×0.35... ─┤ (3s, done!)
   Start report draft... ─┤ (while search is still running)
   Search results arrive! ─┘
 Now incorporate results!
@@ -48,22 +48,22 @@ Think of the system like a restaurant kitchen:
 This is the most important design decision. Here's how it works step by step:
 
 ```
-Step 1: User asks "analyze market + calculate ROI + generate report"
+Step 1: User asks "search Python patterns, calculate 150×0.35, generate report"
 
     ┌──────────────────────────┐
     │ CLIPBOARD                │
     │ System: You are an agent │
-    │ User: analyze market...  │
+    │ User: search Python patterns...  │
     └──────────────────────────┘
               │
               ▼
-Step 2: Agent calls search_web("market data") — SLOW (30s)
+Step 2: Agent calls search_web("Python async patterns") — SLOW (30s)
               │
               ▼
     ┌──────────────────────────┐
     │ CLIPBOARD (parked)       │
     │ System: You are an agent │
-    │ User: analyze market...  │
+    │ User: search Python patterns...  │
     │ Assistant: [search_web]  │  ← original, now frozen
     └──────────────────────────┘
               │
@@ -72,7 +72,7 @@ Step 2: Agent calls search_web("market data") — SLOW (30s)
     ┌──────────────────────────┐
     │ CLIPBOARD (active)       │
     │ System: You are an agent │
-    │ User: analyze market...  │
+    │ User: search Python patterns...  │
     │ Assistant: [search_web]  │  ← identical copy
     │ System: search_web is    │  ← new note added
     │   still running (20s+)   │
@@ -80,7 +80,7 @@ Step 2: Agent calls search_web("market data") — SLOW (30s)
               │
               ▼
 Step 3: Agent continues on the ACTIVE clipboard
-    — calculates ROI (fast, result appears here)
+    — calculates 150×0.35 (fast, result appears here)
     — starts drafting the report
     — works on whatever else makes sense
               │
@@ -92,8 +92,8 @@ Step 4: search_web completes! Result is MERGED into active clipboard
     │ ...all previous messages │
     │ Assistant: [search_web]  │
     │ Result: [search results] │  ← result injected here
-    │ Assistant: calculated ROI│
-    │ Result: ROI = 52.5       │
+    │ Assistant: calculated    │
+    │ Result: 150×0.35 = 52.5  │
     └──────────────────────────┘
               │
               ▼
